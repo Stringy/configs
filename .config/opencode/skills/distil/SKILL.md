@@ -82,9 +82,10 @@ everything at once.
 5. **Update the topic pages**: read the existing page first. Integrate new
    knowledge into its structure — do not append a dated changelog, do not
    duplicate existing content. Bump the `updated` frontmatter date. Citations
-   (`file:line` refs, URLs) go inline where the claims are made; never invent
-   a URL or `file:line` — if the source is the session itself, cite it in the
-   session note and link that note for provenance. Link sibling topics inline
+   (code permalinks per the vault's AGENTS.md, URLs) go inline where the
+   claims are made; never invent a URL, permalink, or `file:line` — if the
+   source is the session itself, cite it in the session note and link that
+   note for provenance. Link sibling topics inline
    on first mention (see the vault's wiki-linking convention) and maintain
    the `## See also` section where it adds value. Add the reciprocal link on
    each related page — inline if the new concept is mentioned there,

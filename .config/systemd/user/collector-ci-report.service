@@ -1,0 +1,11 @@
+[Unit]
+Description=Generate the daily Collector CI digest report
+
+[Service]
+Type=oneshot
+Environment=HOME=/home/ghutton
+Environment=PATH=/usr/bin:/bin:/home/ghutton/.opencode/bin:/home/linuxbrew/.linuxbrew/bin
+ExecStart=/usr/bin/fish --no-config /home/ghutton/.config/stringy/scripts/collector-ci-report.fish
+# Run collection plus AI synthesis took ~7 minutes in testing; allow plenty
+# of headroom so a slow model response is not killed mid-run.
+TimeoutStartSec=1200
