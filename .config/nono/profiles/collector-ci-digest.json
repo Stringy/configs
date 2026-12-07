@@ -1,0 +1,81 @@
+{
+  "extends": "default",
+  "meta": {
+    "name": "collector-ci-digest",
+    "version": "1.0.0",
+    "description": "Collector CI digest synthesis: tool-less opencode, enmaas-only network, credential brokering so the real key never enters the sandbox"
+  },
+  "groups": {
+    "include": [
+      "node_runtime",
+      "unlink_protection",
+      "opencode_linux"
+    ]
+  },
+  "security": {
+    "signal_mode": "isolated",
+    "capability_elevation": false
+  },
+  "workdir": {
+    "access": "readwrite"
+  },
+  "filesystem": {
+    "read": [
+      "$HOME/.config/opencode",
+      "$HOME/.opencode",
+      "$HOME/.cache/collector-ci"
+    ],
+    "allow": [
+      "$HOME/.cache/collector-ci/sandbox"
+    ]
+  },
+  "environment": {
+    "allow_vars": [
+      "PATH",
+      "HOME",
+      "SHELL",
+      "TERM",
+      "COLORTERM",
+      "LANG",
+      "LC_*",
+      "TMPDIR",
+      "XDG_CONFIG_HOME"
+    ],
+    "deny_vars": [
+      "ENMAAS_KEY",
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GOOGLE_APPLICATION_CREDENTIALS",
+      "GITHUB_TOKEN",
+      "JIRA_API_TOKEN",
+      "BW_SESSION"
+    ],
+    "set_vars": {
+      "XDG_CONFIG_HOME": "$HOME/.config",
+      "XDG_DATA_HOME": "$HOME/.cache/collector-ci/sandbox/share",
+      "XDG_CACHE_HOME": "$HOME/.cache/collector-ci/sandbox/cache",
+      "XDG_STATE_HOME": "$HOME/.cache/collector-ci/sandbox/state",
+      "TMPDIR": "$HOME/.cache/collector-ci/sandbox/tmp",
+      "BUN_TMPDIR": "$HOME/.cache/collector-ci/sandbox/tmp",
+      "OPENCODE_CONFIG": "$HOME/.config/opencode/digest.json"
+    }
+  },
+  "network": {
+    "block": false,
+    "allow_domain": [
+      "api.enmaas.devshift.net"
+    ],
+    "credentials": [
+      "enmaas"
+    ],
+    "custom_credentials": {
+      "enmaas": {
+        "upstream": "https://api.enmaas.devshift.net/v1",
+        "credential_key": "env://ENMAAS_KEY",
+        "env_var": "ENMAAS_KEY",
+        "inject_header": "Authorization",
+        "credential_format": "Bearer {}"
+      }
+    }
+  }
+}

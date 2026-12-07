@@ -1,0 +1,51 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "autoupdate": false,
+  "share": "disabled",
+  "model": "enmaas/rits/zai-org/glm-5-3",
+  "default_agent": "digest",
+  "instructions": [],
+  "lsp": false,
+  "formatter": false,
+  "mcp": {
+    "atlassian-sooperset": { "enabled": false },
+    "slack": { "enabled": false },
+    "headroom": { "enabled": false },
+    "serena": { "enabled": false }
+  },
+  "provider": {
+    "enmaas": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "EnMaaS",
+      "options": {
+        "baseURL": "{env:ENMAAS_BASE_URL}",
+        "apiKey": "{env:ENMAAS_KEY}"
+      },
+      "models": {
+        "rits/zai-org/glm-5-3": {
+          "name": "GLM 5.3",
+          "limit": {
+            "context": 2621444,
+            "output": 65536
+          }
+        }
+      }
+    }
+  },
+  "agent": {
+    "digest": {
+      "description": "One-shot synthesis of the Collector CI digest from attached data; no tools, no filesystem, no network fetches",
+      "permission": {
+        "bash": "deny",
+        "edit": "deny",
+        "read": "deny",
+        "write": "deny",
+        "grep": "deny",
+        "glob": "deny",
+        "webfetch": "deny",
+        "task": "deny",
+        "todowrite": "deny"
+      }
+    }
+  }
+}

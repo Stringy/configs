@@ -32,9 +32,56 @@ set -l week_ago (date -d '-7 days' +%Y-%m-%d)
 mkdir -p $cache_dir
 set -g __ci_logfile $cache_dir/report.log
 
-# Functions do not see the caller's set -l variables, hence the global.
+# Functions do not see the caller's set -l variables, hence the globals.
 function __ci_log
     echo (date +%FT%T)" $argv" >> $__ci_logfile
+end
+
+# --- Work-machine guard ------------------------------------------------------
+
+# This script watches Red Hat-internal repositories and reads work
+# credentials; it has no meaning on a personal machine.
+if not test -f $HOME/.at-work
+    __ci_log "error: not on a work machine (~/.at-work missing); exiting"
+    exit 1
+end
+
+# --- API key resolution ------------------------------------------------------
+# Resolves the EnMaaS API key for the synthesis call without persisting it
+# anywhere. Resolution order: the environment (run from inside an opencode
+# session), the encrypted user+TPM-bound credential, then Bitwarden when the
+# calling shell has an unlocked vault. Sets __ci_key_source for the log and
+# prints the key, or nothing when unavailable.
+
+set -g __ci_enmaas_cred ~/.local/share/systemd/collector-ci-enmaas-key.cred
+set -g __ci_enmaas_bw_uuid 973ed291-0ac6-41f9-a034-b50500b554d1
+
+function __ci_enmaas_key
+    if test -n "$ENMAAS_KEY"
+        set -g __ci_key_source environment
+        printf '%s\n' $ENMAAS_KEY
+        return 0
+    end
+    if test -f $__ci_enmaas_cred
+        set -l key (systemd-creds decrypt --user $__ci_enmaas_cred - 2>>$__ci_logfile)
+        if test -n "$key"
+            set -g __ci_key_source credential
+            printf '%s\n' $key
+            return 0
+        end
+    end
+    if test -n "$BW_SESSION"
+        # Mirrors bwsecret's GUID path (custom field "Key"); inline because
+        # interactive fish functions are not visible to this script.
+        set -l key (command bw get item $__ci_enmaas_bw_uuid --nointeraction 2>>$__ci_logfile \
+            | jq -r '.fields[]? | select(.name == "Key") | .value // empty')
+        if test -n "$key"
+            set -g __ci_key_source bitwarden
+            printf '%s\n' $key
+            return 0
+        end
+    end
+    return 1
 end
 
 # --- Single-instance guard ---------------------------------------------------
@@ -182,16 +229,37 @@ Rules:
 - Output Markdown only — no preamble, no code fences."
 
 set -l synthesis $cache_dir/synthesis.md
-__ci_log "starting opencode synthesis"
-timeout 600 opencode run -f $digest --title "collector-ci digest" $prompt > $synthesis 2>>$__ci_logfile </dev/null
-set -l syn_status $status
-test $syn_status -eq 0; or __ci_log "warning: opencode synthesis exited $syn_status"
-if not test -s $synthesis
+set -l nono_profile collector-ci-digest
+set -l syn_status 1
+__ci_log "starting opencode synthesis (nono profile: $nono_profile)"
+set -l api_key (__ci_enmaas_key)
+if test -n "$api_key"
+    __ci_log "api key source: $__ci_key_source"
+    # Sandboxed synthesis. The key is resolved here, in the trusted
+    # supervisor's environment; the profile's credential route hands the
+    # sandboxed opencode a per-session phantom plus ENMAAS_BASE_URL, so the
+    # real key never enters the sandbox. Scratch XDG dirs keep sessions and
+    # caches out of the real opencode state and are wiped on every run.
+    set -l scratch $cache_dir/sandbox
+    rm -rf $scratch
+    mkdir -p $scratch/share $scratch/cache $scratch/state $scratch/tmp
+    pushd $scratch
+    env -u BW_SESSION ENMAAS_KEY=$api_key timeout 600 nono run \
+        --profile $nono_profile --log-file $cache_dir/nono.log -- \
+        opencode run -f $digest --agent digest --title "collector-ci digest" $prompt \
+        > $synthesis 2>>$__ci_logfile </dev/null
+    set syn_status $status
+    popd
+    test $syn_status -eq 0; or __ci_log "warning: sandboxed synthesis exited $syn_status"
+else
+    __ci_log "no api key available; synthesis falls back to raw digest"
+end
+if test $syn_status -ne 0; or not test -s $synthesis
     # Never fail silently: fall back to the raw digest so the report and
-    # notification still go out.
+    # notification still go out. No unsandboxed AI call is ever made.
     printf '%s\n\n' "TL;DR: Collector CI report generated without AI synthesis — raw digest input follows." > $synthesis
     cat $digest >> $synthesis
-    __ci_log "synthesis empty; report falls back to raw digest"
+    __ci_log "synthesis unavailable; report falls back to raw digest"
 end
 
 # --- Topic page --------------------------------------------------------------
