@@ -49,12 +49,18 @@ everything at once.
 2. **Read the vault conventions first**: `~/code/go/src/github.com/stringy/notes/AGENTS.md`.
    Follow them exactly (frontmatter, tags, inline wikilinks, British English).
 
-3. **Route each piece of knowledge to a topic page** — the topic pages in
-   `topics/` are where all content lives:
-   - Understanding of a component, technology, operator, or subject area →
-     `topics/<name>.md` (create or update).
-   - Research stream or recurring investigation → `topics/<name>.md` with the
-     `research` tag (create or update).
+3. **Route each piece of knowledge by type** — thing to noun, process to
+   verb (the vault's nouns-and-verbs model, defined in its AGENTS.md):
+   - **Noun** knowledge ("what is X / how does X work" — components,
+     technologies, mechanisms) → `topics/<name>.md` (create or update).
+   - **Verb** knowledge ("how do you do X" — methods, procedures,
+     investigations) → `topics/<name>.md` (create or update; living
+     investigations take the `research` tag).
+   - Noun knowledge goes into nouns **immediately**, even when a verb's
+     investigation produced it, so verb pages stay lean from the start. A
+     verb page links the nouns it builds on — it never re-explains them.
+     Re-deriving mechanism inside a verb means the noun is missing: create
+     it or leave a redlink.
    - One session can justify several pages (e.g. a security audit produces
      attack-surface findings *and* component understanding) — create them and
      cross-link inline rather than forcing everything into one.
@@ -81,7 +87,12 @@ everything at once.
 
 5. **Update the topic pages**: read the existing page first. Integrate new
    knowledge into its structure — do not append a dated changelog, do not
-   duplicate existing content. Bump the `updated` frontmatter date. Citations
+   duplicate existing content, and replace superseded understanding in
+   place rather than narrating the change. Keep pages concise and
+   valuable: every line load-bearing, links instead of restatement. If a
+   verb page you are updating re-derives mechanism that a noun owns, move
+   that material to the noun and leave the link. Bump the `updated`
+   frontmatter date. Citations
    (code permalinks per the vault's AGENTS.md, URLs) go inline where the
    claims are made; never invent a URL, permalink, or `file:line` — if the
    source is the session itself, cite it in the session note and link that
@@ -116,5 +127,6 @@ everything at once.
 - Never write credentials, tokens, or customer/incident-sensitive material into
   the vault, even if the session contained them.
 - Do not restructure or rewrite existing pages beyond integrating the new
-  knowledge.
+  knowledge — the one exception is relocating noun material found in a verb
+  page into the noun that owns it.
 - One update per topic page per distil; keep pages a synthesis, not a log.
