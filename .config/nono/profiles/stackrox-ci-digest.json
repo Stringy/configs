@@ -1,9 +1,9 @@
 {
   "extends": "default",
   "meta": {
-    "name": "collector-ci-digest",
-    "version": "1.0.0",
-    "description": "Collector CI digest synthesis: tool-less opencode, enmaas-only network, credential brokering so the real key never enters the sandbox"
+    "name": "stackrox-ci-digest",
+    "version": "1.1.0",
+    "description": "StackRox CI digest synthesis: tool-less opencode, enmaas-only network, credential brokering so the real key never enters the sandbox. Scratch paths are $WORKDIR-relative so one profile serves every repo; the report script pushd's into the per-repo sandbox before invoking nono."
   },
   "groups": {
     "include": [
@@ -23,10 +23,10 @@
     "read": [
       "$HOME/.config/opencode",
       "$HOME/.opencode",
-      "$HOME/.cache/collector-ci"
+      "$HOME/.cache/stackrox-ci"
     ],
     "allow": [
-      "$HOME/.cache/collector-ci/sandbox"
+      "$WORKDIR"
     ]
   },
   "environment": {
@@ -52,11 +52,11 @@
     ],
     "set_vars": {
       "XDG_CONFIG_HOME": "$HOME/.config",
-      "XDG_DATA_HOME": "$HOME/.cache/collector-ci/sandbox/share",
-      "XDG_CACHE_HOME": "$HOME/.cache/collector-ci/sandbox/cache",
-      "XDG_STATE_HOME": "$HOME/.cache/collector-ci/sandbox/state",
-      "TMPDIR": "$HOME/.cache/collector-ci/sandbox/tmp",
-      "BUN_TMPDIR": "$HOME/.cache/collector-ci/sandbox/tmp",
+      "XDG_DATA_HOME": "$WORKDIR/share",
+      "XDG_CACHE_HOME": "$WORKDIR/cache",
+      "XDG_STATE_HOME": "$WORKDIR/state",
+      "TMPDIR": "$WORKDIR/tmp",
+      "BUN_TMPDIR": "$WORKDIR/tmp",
       "OPENCODE_CONFIG": "$HOME/.config/opencode/digest.json"
     }
   },
