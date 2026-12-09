@@ -43,4 +43,4 @@ The Fish `config` alias wraps this invocation but is unavailable to non-interact
 
 ## Adding Commands
 
-Add a new integration as `commands/<tool>.fish`; `common.fish` sources it automatically. Follow neighbouring command files for function naming, help text, aliases, and completions.
+Add a new integration as `commands/<tool>.fish`; `common.fish` sources it automatically. The personal config is the baseline and loads everywhere, so keep it free of work-only tools. Work-only integrations go in `commands/work/<tool>.fish`, which `common.fish` sources only when the `at_work` helper is true (`~/.at-work` exists on the machine). Follow neighbouring command files for function naming, help text, aliases, and completions.
