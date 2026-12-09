@@ -31,6 +31,14 @@ git clone --bare https://github.com/stringy/configs $HOME/.cfg
 config checkout
 config config --local status.showUntrackedFiles no
 
+# The ~/.at-work marker gates work-only config (fish commands/work/ and
+# opencode work.json); see the stringy AGENTS.md convention. Opt in with
+# STRINGY_WORK=1; by default no marker is created and the personal
+# baseline loads everywhere.
+if [[ "${STRINGY_WORK:-0}" == "1" ]]; then
+    touch "$HOME/.at-work"
+fi
+
 ansible-galaxy collection install ansible.posix community.general
 
 ansible-playbook ~/.stringy/ansible/dev-machine.yml
