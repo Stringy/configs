@@ -22,8 +22,9 @@ The Fish `config` alias wraps this invocation but is unavailable to non-interact
 
 - `common.fish`: configuration entry point and source order.
 - `utils.fish`: shared helpers, including repository, Git, tmux, and work-environment helpers.
-- `path.fish`, `binds.fish`, `stackrox.fish`, `collector.fish`, and `vms.fish`: core environment and workflow configuration.
-- `commands/`: auto-sourced command integrations and workflows, including Git, Jira, Kubernetes, Claude, OpenCode, writing, and local development tools.
+- `path.fish`, `binds.fish`, and `vms.fish`: core environment and workflow configuration.
+- `commands/`: auto-sourced command integrations and workflows, including Git, Kubernetes, Claude, OpenCode, writing, and local development tools.
+- `commands/work/`: work-only command integrations, sourced only when `at_work` is true, including StackRox, Collector, Jira, and infrastructure tooling.
 - `tools/`: auto-sourced tool-specific configuration.
 - `fish/plugins.fish`: fundle plugin declarations.
 - `scripts/`: standalone Fish scripts invoked by commands or daemons.
