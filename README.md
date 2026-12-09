@@ -29,3 +29,7 @@ $ config add .zshrc
 $ config commit -m 'Message'
 $ config push
 ```
+
+## Work and personal config
+
+The personal config is the baseline and loads everywhere. Work-only integrations live under `commands/work/` (fish) and `work.json` (opencode), and are activated by the presence of `~/.at-work` on a machine. Create the marker by running setup.sh with `STRINGY_WORK=1`, or manually with `touch ~/.at-work`.
