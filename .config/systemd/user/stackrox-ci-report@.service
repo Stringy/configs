@@ -6,6 +6,7 @@ Type=oneshot
 Environment=HOME=/home/ghutton
 Environment=PATH=/usr/bin:/bin:/home/ghutton/.opencode/bin:/home/linuxbrew/.linuxbrew/bin
 ExecStart=/usr/bin/fish --no-config /home/ghutton/.config/stringy/scripts/stackrox-ci-report.fish %i
-# Run collection plus AI synthesis took ~7 minutes in testing; allow plenty
-# of headroom so a slow model response is not killed mid-run.
-TimeoutStartSec=1200
+# Collection plus one synthesis attempt took ~7 minutes in testing. A
+# degenerate first turn is continued once, so leave headroom for two full
+# attempts rather than killing a slow second attempt mid-run.
+TimeoutStartSec=1800

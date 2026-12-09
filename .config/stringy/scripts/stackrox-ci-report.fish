@@ -266,6 +266,8 @@ Rules:
 set -l synthesis $cache_dir/synthesis.md
 set -l nono_profile stackrox-ci-digest
 set -l syn_status 1
+set -l out_bytes 0
+set -l recovery_msg "The previous turn produced no report — it exhausted its output budget on reasoning. Write the digest report now, following the original instructions. Keep reasoning brief: the classification is a mechanical fingerprint match against the ledger."
 __ci_log "starting opencode synthesis (nono profile: $nono_profile)"
 set -l api_key (__ci_enmaas_key)
 if test -n "$api_key"
@@ -274,18 +276,34 @@ if test -n "$api_key"
     # supervisor's environment; the profile's credential route hands the
     # sandboxed opencode a per-session phantom plus ENMAAS_BASE_URL, so the
     # real key never enters the sandbox. Scratch XDG dirs keep sessions and
-    # caches out of the real opencode state and are wiped on every run.
+    # caches out of the real opencode state; the scratch is wiped before the
+    # first attempt only, so the continuation can resume the same session.
     set -l scratch $cache_dir/sandbox
     rm -rf $scratch
     mkdir -p $scratch/share $scratch/cache $scratch/state $scratch/tmp
-    pushd $scratch
-    env -u BW_SESSION ENMAAS_KEY=$api_key timeout 600 nono run \
-        --profile $nono_profile --log-file $cache_dir/nono.log -- \
-        opencode run -f $digest --agent digest --title "$repo_name-ci digest" $prompt \
-        > $synthesis 2>>$__ci_logfile </dev/null
-    set syn_status $status
-    popd
-    test $syn_status -eq 0; or __ci_log "warning: sandboxed synthesis exited $syn_status"
+    # A reasoning spiral can spend the whole per-call output budget and
+    # emit nothing (finish=length, empty output); the model cannot create a
+    # follow-up turn itself, so a degenerate first turn is continued once.
+    set -l oc_args run -f $digest --agent digest --title "$repo_name-ci digest" $prompt
+    for attempt in 1 2
+        if test $attempt -eq 2
+            __ci_log "attempt 1 unusable (exit $syn_status, $out_bytes bytes); continuing session"
+            set oc_args run --continue --agent digest $recovery_msg
+        end
+        pushd $scratch
+        env -u BW_SESSION ENMAAS_KEY=$api_key timeout 600 nono run \
+            --profile $nono_profile --log-file $cache_dir/nono.log -- \
+            opencode $oc_args \
+            > $synthesis 2>>$__ci_logfile </dev/null
+        set syn_status $status
+        popd
+        set out_bytes (wc -c < $synthesis | string trim)
+        __ci_log "synthesis attempt $attempt: exit $syn_status, output $out_bytes bytes"
+        test $syn_status -eq 0; or __ci_log "warning: sandboxed synthesis exited $syn_status"
+        if test $syn_status -eq 0; and test -s $synthesis
+            break
+        end
+    end
 else
     __ci_log "no api key available; synthesis falls back to raw digest"
 end
