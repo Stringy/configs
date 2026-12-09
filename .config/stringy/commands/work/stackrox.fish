@@ -162,3 +162,9 @@ function rox-setup-release
     set -gx PREVIOUS_RELEASE $PREVIOUS_RELEASE
     set -gx SHIP_DATE $SHIP_DATE
 end
+
+alias roxlogs="kubectl -n stackrox logs"
+alias roxpods="kubectl -n stackrox get pods"
+alias rox="kubectl -n stackrox"
+
+alias postgres-dev="podman run --rm --env POSTGRES_USER=$USER --env POSTGRES_HOST_AUTH_METHOD=trust --network host docker.io/library/postgres:13"
