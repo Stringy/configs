@@ -2,6 +2,9 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "enmaas/rits/zai-org/glm-5-3",
   "small_model": "openai/gpt-5.6-luna",
+  "instructions": [
+    "/home/ghutton/.config/opencode/AGENTS-work.md"
+  ],
   "provider": {
     "enmaas": {
       "npm": "@ai-sdk/openai-compatible",
@@ -58,6 +61,8 @@
   },
   "skills": {
     "paths": [
+      "/home/ghutton/.config/opencode/skills",
+      "/home/ghutton/.config/opencode/skills-work",
       "/home/ghutton/code/go/src/github.com/stackrox/handbook/skills"
     ]
   },
@@ -66,7 +71,37 @@
       "*": "allow",
       "rit-*": "deny",
       "creating-rit-handover": "deny"
-    }
+    },
+    "atlassian-sooperset_*": "deny",
+    "atlassian-sooperset_jira_get_user_profile": "allow",
+    "atlassian-sooperset_jira_get_issue_watchers": "allow",
+    "atlassian-sooperset_jira_get_issue": "allow",
+    "atlassian-sooperset_jira_search": "allow",
+    "atlassian-sooperset_jira_search_fields": "allow",
+    "atlassian-sooperset_jira_get_field_options": "allow",
+    "atlassian-sooperset_jira_get_project_issues": "allow",
+    "atlassian-sooperset_jira_get_transitions": "allow",
+    "atlassian-sooperset_jira_get_worklog": "allow",
+    "atlassian-sooperset_jira_download_attachments": "allow",
+    "atlassian-sooperset_jira_get_issue_images": "allow",
+    "atlassian-sooperset_jira_get_agile_boards": "allow",
+    "atlassian-sooperset_jira_get_board_issues": "allow",
+    "atlassian-sooperset_jira_get_sprints_from_board": "allow",
+    "atlassian-sooperset_jira_get_sprint_issues": "allow",
+    "atlassian-sooperset_jira_get_link_types": "allow",
+    "atlassian-sooperset_jira_batch_get_changelogs": "allow",
+    "atlassian-sooperset_jira_get_project_versions": "allow",
+    "atlassian-sooperset_jira_get_project_components": "allow",
+    "atlassian-sooperset_jira_get_all_projects": "allow",
+    "atlassian-sooperset_jira_get_service_desk_for_project": "allow",
+    "atlassian-sooperset_jira_get_service_desk_queues": "allow",
+    "atlassian-sooperset_jira_get_queue_issues": "allow",
+    "atlassian-sooperset_jira_get_issue_proforma_forms": "allow",
+    "atlassian-sooperset_jira_get_proforma_form_details": "allow",
+    "atlassian-sooperset_jira_get_issue_dates": "allow",
+    "atlassian-sooperset_jira_get_issue_sla": "allow",
+    "atlassian-sooperset_jira_get_issue_development_info": "allow",
+    "atlassian-sooperset_jira_get_issues_development_info": "allow"
   },
   "agent": {
     "plan": {
@@ -77,6 +112,12 @@
     },
     "task-flow-worker": {
       "model": "enmaas/rits/zai-org/glm-5-3"
+    }
+  },
+  "command": {
+    "postgres-dev": {
+      "description": "Run PostgreSQL integration tests",
+      "template": "Run postgres-dev for sql_integration tests"
     }
   },
   "mcp": {
@@ -104,6 +145,37 @@
         "False"
       ],
       "enabled": true
+    },
+    "atlassian-sooperset": {
+      "type": "local",
+      "command": [
+        "podman", "run", "-i", "--rm",
+        "-e", "JIRA_URL",
+        "-e", "JIRA_USERNAME",
+        "-e", "JIRA_API_TOKEN",
+        "-e", "READ_ONLY_MODE",
+        "-e", "MCP_DISABLE_WAIT",
+        "-e", "TOOLSETS",
+        "ghcr.io/sooperset/mcp-atlassian:0.21.1"
+      ],
+      "environment": {
+        "JIRA_URL": "https://redhat.atlassian.net",
+        "JIRA_USERNAME": "ghutton@redhat.com",
+        "JIRA_API_TOKEN": "{env:JIRA_API_TOKEN}",
+        "READ_ONLY_MODE": "true",
+        "MCP_DISABLE_WAIT": "true",
+        "TOOLSETS": "jira_issues,jira_fields,jira_comments,jira_transitions,jira_projects,jira_agile,jira_links,jira_worklog,jira_attachments,jira_users,jira_watchers,jira_service_desk,jira_forms,jira_metrics,jira_development"
+      },
+      "enabled": true
+    },
+    "slack": {
+      "type": "local",
+      "command": ["/home/ghutton/.local/share/slack-mcp/run-slack-mcp.sh"],
+      "enabled": false
     }
+  },
+  "tools": {
+    "atlassian-sooperset_*": true,
+    "slack_*": false
   }
 }
