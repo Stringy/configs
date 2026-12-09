@@ -14,11 +14,15 @@ alias fenv="env | awk -F= '{ printf \"%s\n    %s\n\",\$1,\$2}'"
 source $HOME/.config/stringy/binds.fish
 
 source $HOME/.config/stringy/path.fish
-source $HOME/.config/stringy/stackrox.fish
-source $HOME/.config/stringy/collector.fish
 
 for cfg in $HOME/.config/stringy/commands/*.fish
     source $cfg
+end
+
+if at_work
+    for cfg in $HOME/.config/stringy/commands/work/*.fish
+        source $cfg
+    end
 end
 
 for cfg in $HOME/.config/stringy/tools/*.fish
