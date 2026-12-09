@@ -30,12 +30,12 @@ For any other location, ask the user which TaskWarrior project to use. Never inf
 Use machine-readable output for all reads:
 
 ```bash
-task project:<project> +opencode export
-task project:<project> +feature-<short-uuid> export
-task project:<project> +feature-<short-uuid> status:pending export
+task rc.context= project:<project> +opencode export
+task rc.context= project:<project> +feature-<short-uuid> export
+task rc.context= project:<project> +feature-<short-uuid> status:pending export
 ```
 
-Use UUIDs for all updates. Do not rely on volatile numeric task IDs. Use `task ... rc.context= ...` when the active context could exclude the selected project.
+Use UUIDs for all updates. Do not rely on volatile numeric task IDs. Prefix every task command with `rc.context=` — reads and mutations alike: the user's default context filters out `+opencode` tasks, so without the override an active context silently empties filter-based queries.
 
 ## Plan a Feature
 

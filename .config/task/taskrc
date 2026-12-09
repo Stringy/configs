@@ -36,7 +36,11 @@ report.next.labels=ID,Active,Age,Deps,P,Project,Type,Tag,Recur,S,Due,Until,Descr
 report.list.columns=id,start.age,entry.age,depends.indicator,priority,project,type,tags,recur.indicator,scheduled.countdown,due,until.remaining,description.count,urgency
 report.list.labels=ID,Active,Age,D,P,Project,Type,Tags,R,Sch,Due,Until,Description,Urg
 
-context.stringtheory=project:personal.stringtheory
+# Contexts: 'mine' (default) is the personal view, excluding the task-flow
+# board; 'flow' shows only the board. Board tasks are tagged +opencode by the
+# task-flow skill. Both are read-only: adds are never filtered or stamped.
+context.mine.read=-opencode
+context.flow.read=+opencode
 
 sync.git.local_path=$HOME\/.tasks
 sync.git.branch=main
@@ -44,3 +48,4 @@ sync.git.remote=origin
 
 include taskrc.local
 hooks.location=$HOME\/.config\/task\/hooks
+context=mine
