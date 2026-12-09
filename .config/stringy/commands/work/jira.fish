@@ -69,3 +69,11 @@ function __jira_fetch --description "Fetch Jira ticket JSON with daily cache"
     __cached ~/.cache/jira-tickets/(string lower -- $argv[1]).json 86400 \
         "jira issue view $argv[1] --raw"
 end
+
+# Jira completions for commands defined in the baseline config
+for cmd in opencode-switch opencode-review ocs ocv
+    complete -c $cmd -f -a '(__jira_completions)'
+end
+for cmd in claude-switch claude-review cs cv
+    complete -c $cmd -f -a '(__jira_completions)'
+end

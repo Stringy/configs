@@ -816,9 +816,6 @@ alias cm=claude-summary
 alias cb=claude-branch
 
 # Tab completions
-for cmd in claude-switch claude-review cs cv
-    complete -c $cmd -f -a '(__jira_completions)'
-end
 for cmd in claude-clean claude-resume claude-bg claude-watch cx cr cbg cw
     complete -c $cmd -f -a '(__claude_worktree_completions)'
 end

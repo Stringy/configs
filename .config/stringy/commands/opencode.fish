@@ -959,9 +959,6 @@ alias ocw=opencode-watch
 alias ocws=opencode-watches
 
 # --- Tab completions ---
-for cmd in opencode-switch opencode-review ocs ocv
-    complete -c $cmd -f -a '(__jira_completions)'
-end
 for cmd in opencode-clean opencode-resume opencode-bg opencode-watch ocx ocr ocbg ocw
     complete -c $cmd -f -a '(__opencode_worktree_completions)'
 end
