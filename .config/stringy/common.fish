@@ -40,7 +40,7 @@ end
 alias cdme="cd $HOME/code/go/src/github.com/stringy"
 alias cdg="cd $HOME/code/go/src/github.com"
 
-gpgconf --create-socketdir
+gpgconf --create-socketdir 2>/dev/null; or true
 
-set -gx GPG_TTY (tty)
+status is-interactive; and tty -s; and set -gx GPG_TTY (tty)
 set -gx EDITOR nvim
