@@ -6,8 +6,15 @@ function complete_in_dir
     cd $prevdir
 end
 
-alias pbcopy='xsel --clipboard --input'
-alias pbpaste='xsel --clipboard --output'
+if command -q wl-copy
+    alias pbcopy='wl-copy'
+    alias pbpaste='wl-paste'
+else if test (uname) = Darwin
+    # Darwin has native pbcopy/pbpaste
+else if command -q xsel
+    alias pbcopy='xsel --clipboard --input'
+    alias pbpaste='xsel --clipboard --output'
+end
 
 function git_repo_root --description "Get the main repo root (works from inside worktrees)"
     set -l common (git rev-parse --git-common-dir 2>/dev/null)
