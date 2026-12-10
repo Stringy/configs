@@ -151,7 +151,12 @@ function opencode-auto --description "Start an auto-approved OpenCode session in
         return 1
     end
 
-    set -l session_id (string replace -r '^Attach with: nono attach ' '' -- "$attach_line" | string trim)
+    set -l session_id (string replace -r '^Attach with: nono attach ' '' -- "$attach_line" | string trim | string split ' ' -f1)
+    if test -z "$session_id"
+        # Fallback: try to extract any nono attach <id> pattern from output
+        set -l fallback (printf '%s\n' $session_output | string match -r 'nono attach (\S+)' | string replace -r '.*nono attach ' '' | string trim)
+        test -n "$fallback"; and set session_id $fallback
+    end
     for line in $session_output
         echo "$line"
     end
