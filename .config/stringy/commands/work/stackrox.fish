@@ -132,11 +132,16 @@ function rox-central --description "Port-forward to Central (8000 -> 443)"
 end
 
 function rox-teardown
+    read -P "Really nuke stackrox namespace? [y/N] " -l confirm
+    if not string match -qi 'y*' -- $confirm
+        echo "Aborted."
+        return 1
+    end
     set -l stackrox_pvs (kubectl get pv -o json | jq -r '.items[] | select(.spec.claimRef.namespace == "stackrox") | .metadata.name')
     kubectl -n stackrox delete --grace-period=0 --force deploy/central deploy/sensor ds/collector deploy/monitoring statefulsets/stackrox-monitoring-alertmanager
     kubectl -n stackrox get application -o name | xargs kubectl -n stackrox delete --wait
     kubectl -n stackrox get cm,deploy,ds,hpa,networkpolicy,role,rolebinding,secret,svc,serviceaccount,pvc -o name | xargs kubectl -n stackrox delete --wait
-    kubectl -n stackrox get clusterrole,clusterrolebinding,psp,validatingwebhookconfiguration -o name -l app.kubernetes.io/name=stackrox | xargs kubectl -n stackrox delete --wait
+    kubectl -n stackrox get clusterrole,clusterrolebinding,validatingwebhookconfiguration -o name -l app.kubernetes.io/name=stackrox | xargs kubectl -n stackrox delete --wait
 
     if test (count $stackrox_pvs) -gt 0
         kubectl delete --wait pv $stackrox_pvs
