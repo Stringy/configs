@@ -22,7 +22,13 @@ function git_repo_root --description "Get the main repo root (works from inside 
         echo "Error: not in a git repository" >&2
         return 1
     end
-    echo (string replace -r '/\.git$' '' -- (realpath $common))
+    if command -q realpath
+        echo (string replace -r '/\.git$' '' -- (realpath $common))
+    else if command -q grealpath
+        echo (string replace -r '/\.git$' '' -- (grealpath $common))
+    else
+        echo (string replace -r '/\.git$' '' -- (readlink -f $common 2>/dev/null; or echo $common))
+    end
 end
 
 function git_main_branch --description "Get the main branch name from origin/HEAD"

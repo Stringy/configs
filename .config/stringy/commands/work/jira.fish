@@ -25,7 +25,8 @@ function __cached --description "Read from a TTL-based file cache, or run a comm
     set -l cmd $argv[3..-1]
 
     if test -f $cache
-        set -l age (math (date +%s) - (stat -c %Y $cache))
+        set -l mtime (stat -c %Y $cache 2>/dev/null; or stat -f %m $cache 2>/dev/null)
+        set -l age (math (date +%s) - $mtime)
         if test $age -lt $ttl
             cat $cache
             return
