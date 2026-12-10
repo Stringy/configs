@@ -25,54 +25,32 @@ function opencode --description "opencode, routed through Headroom for token sav
     end
 end
 
-# --- Internal helpers ---
+# --- Internal helpers (delegating to worktree-lib.fish) ---
 
 function __opencode_worktrees --description "List OpenCode worktree paths in the given repo root"
-    git -C $argv[1] worktree list --porcelain \
-        | string match -r 'worktree .*/\.opencode/worktrees/.*' \
-        | string replace 'worktree ' ''
+    __worktrees $argv[1] .opencode
 end
 
 function __opencode_wt_branch --description "Get branch name for a worktree path"
-    git -C $argv[1] rev-parse --abbrev-ref HEAD 2>/dev/null
+    __wt_branch $argv[1]
 end
 
 function __opencode_wt_ticket --description "Extract ticket ID (uppercased) from a worktree name"
-    string upper -- (string match -r '^[a-z]+-[0-9]+' -- (basename $argv[1]))
+    __wt_ticket $argv[1]
 end
 
 function __opencode_find_worktree --description "Find an existing opencode worktree by substring match"
-    set -l needle (string lower -- $argv[1])
-    for line in (git worktree list --porcelain 2>/dev/null)
-        if string match -q "worktree *" -- $line
-            set -l wt_path (string replace 'worktree ' '' -- $line)
-            # Only match worktrees under .opencode/worktrees/
-            string match -q "*/.opencode/worktrees/*" -- $wt_path; or continue
-            if string match -qi "*$needle*" -- (basename $wt_path)
-                echo $wt_path
-                return 0
-            end
-        end
-    end
-    return 1
+    __find_worktree $argv[1] .opencode
 end
 
 function __opencode_stale_worktrees --description "List worktree paths with merged PRs"
-    set -l repo_root $argv[1]
-    for wt in (__opencode_worktrees $repo_root)
-        set -l branch (__opencode_wt_branch $wt)
-        set -l merged (gh pr list --head $branch --state merged --json number --jq '.[0].number' 2>/dev/null)
-        test -n "$merged"; and echo $wt
-    end
+    __stale_worktrees $argv[1] .opencode
 end
 
 # --- Completions helpers ---
 
 function __opencode_worktree_completions --description "List worktree names for tab completion"
-    set -l root (git rev-parse --show-toplevel 2>/dev/null)
-    and for wt in (__opencode_worktrees $root)
-        basename $wt
-    end
+    __worktree_completions .opencode
 end
 
 function __opencode_db --description "Path to the OpenCode SQLite database"

@@ -15,6 +15,8 @@ source $HOME/.config/stringy/binds.fish
 
 source $HOME/.config/stringy/path.fish
 
+source $HOME/.config/stringy/commands/worktree-lib.fish
+
 for cfg in $HOME/.config/stringy/commands/*.fish
     source $cfg
 end

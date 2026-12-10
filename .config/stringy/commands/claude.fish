@@ -27,34 +27,22 @@ function claude-run --description "Run Claude Code in a container, mounting gclo
         $CLAUDE_IMAGE_NAME $argv
 end
 
-# --- Internal helpers ---
+# --- Internal helpers (delegating to worktree-lib.fish) ---
 
 function __claude_worktrees --description "List Claude worktree paths in the given repo root"
-    git -C $argv[1] worktree list --porcelain \
-        | string match -r 'worktree .*/\.claude/worktrees/.*' \
-        | string replace 'worktree ' ''
+    __worktrees $argv[1] .claude
 end
 
 function __claude_wt_branch --description "Get branch name for a worktree path"
-    git -C $argv[1] rev-parse --abbrev-ref HEAD 2>/dev/null
+    __wt_branch $argv[1]
 end
 
 function __claude_wt_ticket --description "Extract ticket ID (uppercased) from a worktree name"
-    string upper -- (string match -r '^[a-z]+-[0-9]+' -- (basename $argv[1]))
+    __wt_ticket $argv[1]
 end
 
 function __claude_find_worktree --description "Find an existing worktree by substring match"
-    set -l needle (string lower -- $argv[1])
-    for line in (git worktree list --porcelain 2>/dev/null)
-        if string match -q "worktree *" -- $line
-            set -l wt_path (string replace 'worktree ' '' -- $line)
-            if string match -qi "*$needle*" -- (basename $wt_path)
-                echo $wt_path
-                return 0
-            end
-        end
-    end
-    return 1
+    __find_worktree $argv[1] .claude
 end
 
 function __claude_active_session --description "Find an active background agent session ID for a worktree path"
@@ -72,21 +60,13 @@ function __claude_active_session --description "Find an active background agent 
 end
 
 function __claude_stale_worktrees --description "List worktree paths with merged PRs"
-    set -l repo_root $argv[1]
-    for wt in (__claude_worktrees $repo_root)
-        set -l branch (__claude_wt_branch $wt)
-        set -l merged (gh pr list --head $branch --state merged --json number --jq '.[0].number' 2>/dev/null)
-        test -n "$merged"; and echo $wt
-    end
+    __stale_worktrees $argv[1] .claude
 end
 
 # --- Completions helpers ---
 
 function __claude_worktree_completions --description "List worktree names for tab completion"
-    set -l root (git rev-parse --show-toplevel 2>/dev/null)
-    and for wt in (__claude_worktrees $root)
-        basename $wt
-    end
+    __worktree_completions .claude
 end
 
 # Jira helpers now live in jira.fish (__jira_completions, __jira_fetch, __slugify, __cached)
