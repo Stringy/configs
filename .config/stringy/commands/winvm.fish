@@ -6,6 +6,61 @@ if command -q qemu-system-x86_64
     set -g WINVM_RAM 8192
     set -g WINVM_CPUS 4
 
+    function __winvm_ovmf_paths --description 'Resolve OVMF firmware paths'
+        set -l ovmf_code /usr/share/edk2/ovmf/OVMF_CODE.fd
+        set -l ovmf_vars $WINVM_DIR/OVMF_VARS.fd
+        set -l ovmf_vars_template /usr/share/edk2/ovmf/OVMF_VARS.fd
+        if not test -f $ovmf_code
+            set ovmf_code /usr/share/OVMF/OVMF_CODE.fd
+            set ovmf_vars_template /usr/share/OVMF/OVMF_VARS.fd
+        end
+        if not test -f $ovmf_code
+            echo >&2 "OVMF not found. Install it with: sudo dnf install edk2-ovmf"
+            return 1
+        end
+        if not test -f $ovmf_vars
+            cp $ovmf_vars_template $ovmf_vars
+        end
+        printf '%s\n' $ovmf_code $ovmf_vars
+    end
+
+    function __winvm_qemu_base --description 'Build common QEMU args for winvm'
+        set -l ovmf (__winvm_ovmf_paths)
+        or return 1
+        set -l ovmf_code $ovmf[1]
+        set -l ovmf_vars $ovmf[2]
+        printf '%s\n' \
+            -machine q35,accel=kvm \
+            -cpu host \
+            -smp $WINVM_CPUS \
+            -m $WINVM_RAM \
+            -drive if=pflash,format=raw,readonly=on,file=$ovmf_code \
+            -drive if=pflash,format=raw,file=$ovmf_vars \
+            -drive file=$WINVM_DISK,format=qcow2,if=virtio \
+            -device qemu-xhci \
+            -device usb-tablet \
+            -spice port=5930,disable-ticketing=on \
+            -device virtio-vga \
+            -device ich9-intel-hda \
+            -device hda-duplex \
+            -netdev user,id=net0 \
+            -device virtio-net-pci,netdev=net0,romfile= \
+            -pidfile $WINVM_DIR/pidfile \
+            -daemonize
+    end
+
+    function __winvm_base_args --description 'Build common QEMU args for winvm (alias)'
+        __winvm_qemu_base $argv
+    end
+
+    function __winvm_qemu_base_args --description 'Build common QEMU args for winvm (alias)'
+        __winvm_qemu_base $argv
+    end
+
+    function __winvm_qemu_args --description 'Build common QEMU args for winvm (alias)'
+        __winvm_qemu_base $argv
+    end
+
     function winvm --description 'Manage a Windows QEMU VM for firmware updates etc.'
         argparse 'h/help' -- $argv; or return
 
@@ -126,48 +181,13 @@ if command -q qemu-system-x86_64
                 https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso
         end
 
-        # Create UEFI vars copy if needed (plain OVMF, no secure boot)
-        set -l ovmf_code /usr/share/edk2/ovmf/OVMF_CODE.fd
-        set -l ovmf_vars_template /usr/share/edk2/ovmf/OVMF_VARS.fd
-        set -l ovmf_vars $WINVM_DIR/OVMF_VARS.fd
-
-        if not test -f $ovmf_code
-            set ovmf_code /usr/share/OVMF/OVMF_CODE.fd
-            set ovmf_vars_template /usr/share/OVMF/OVMF_VARS.fd
-        end
-
-        if not test -f $ovmf_code
-            echo >&2 "OVMF not found. Install it with: sudo dnf install edk2-ovmf"
-            return 1
-        end
-
-        if not test -f $ovmf_vars
-            cp $ovmf_vars_template $ovmf_vars
-        end
-
         echo "Starting VM for Windows installation..."
         echo "Connect with: remote-viewer spice://localhost:5930"
 
-        sudo qemu-system-x86_64 \
-            -machine q35,accel=kvm \
-            -cpu host \
-            -smp $WINVM_CPUS \
-            -m $WINVM_RAM \
-            -drive if=pflash,format=raw,readonly=on,file=$ovmf_code \
-            -drive if=pflash,format=raw,file=$ovmf_vars \
+        sudo qemu-system-x86_64 (__winvm_qemu_base) \
             -drive file="$iso",media=cdrom,index=0 \
             -drive file=$virtio_iso,media=cdrom,index=1 \
-            -drive file=$WINVM_DISK,format=qcow2,if=virtio \
-            -boot order=d,menu=on \
-            -device qemu-xhci \
-            -device usb-tablet \
-            -spice port=5930,disable-ticketing=on \
-            -device virtio-vga \
-            -device ich9-intel-hda -device hda-duplex \
-            -netdev user,id=net0 \
-            -device virtio-net-pci,netdev=net0,romfile= \
-            -pidfile $WINVM_DIR/pidfile \
-            -daemonize
+            -boot order=d,menu=on
     end
 
     function __winvm_start --description 'Start the VM'
@@ -181,35 +201,12 @@ if command -q qemu-system-x86_64
             return 1
         end
 
-        set -l ovmf_code /usr/share/edk2/ovmf/OVMF_CODE.fd
-        set -l ovmf_vars $WINVM_DIR/OVMF_VARS.fd
-
-        if not test -f $ovmf_code
-            set ovmf_code /usr/share/OVMF/OVMF_CODE.fd
-        end
-
         echo "Starting VM..."
         echo "Connect with: remote-viewer spice://localhost:5930"
 
-        sudo qemu-system-x86_64 \
-            -machine q35,accel=kvm \
-            -cpu host \
-            -smp $WINVM_CPUS \
-            -m $WINVM_RAM \
-            -drive if=pflash,format=raw,readonly=on,file=$ovmf_code \
-            -drive if=pflash,format=raw,file=$ovmf_vars \
-            -drive file=$WINVM_DISK,format=qcow2,if=virtio \
+        sudo qemu-system-x86_64 (__winvm_qemu_base) \
             -boot c \
-            -drive file=$WINVM_DIR/virtio-win.iso,media=cdrom,readonly=on \
-            -device qemu-xhci \
-            -device usb-tablet \
-            -spice port=5930,disable-ticketing=on \
-            -device virtio-vga \
-            -device ich9-intel-hda -device hda-duplex \
-            -netdev user,id=net0 \
-            -device virtio-net-pci,netdev=net0,romfile= \
-            -pidfile $WINVM_DIR/pidfile \
-            -daemonize
+            -drive file=$WINVM_DIR/virtio-win.iso,media=cdrom,readonly=on
     end
 
     function __winvm_start_usb --description 'Start VM with Dell monitor USB passthrough'
@@ -223,39 +220,16 @@ if command -q qemu-system-x86_64
             return 1
         end
 
-        set -l ovmf_code /usr/share/edk2/ovmf/OVMF_CODE.fd
-        set -l ovmf_vars $WINVM_DIR/OVMF_VARS.fd
-
-        if not test -f $ovmf_code
-            set ovmf_code /usr/share/OVMF/OVMF_CODE.fd
-        end
-
         echo "Starting VM with Dell monitor USB hub passthrough..."
         echo "Connect with: remote-viewer spice://localhost:5930"
         echo ""
         echo "The Microchip USB4206 hub (0424:4206) will be passed through."
         echo "Dell Display and Peripheral Manager should see the monitor."
 
-        sudo qemu-system-x86_64 \
-            -machine q35,accel=kvm \
-            -cpu host \
-            -smp $WINVM_CPUS \
-            -m $WINVM_RAM \
-            -drive if=pflash,format=raw,readonly=on,file=$ovmf_code \
-            -drive if=pflash,format=raw,file=$ovmf_vars \
-            -drive file=$WINVM_DISK,format=qcow2,if=virtio \
+        sudo qemu-system-x86_64 (__winvm_qemu_base) \
             -boot c \
             -drive file=$WINVM_DIR/virtio-win.iso,media=cdrom,readonly=on \
-            -device qemu-xhci \
-            -device usb-tablet \
-            -device usb-host,vendorid=0x0424,productid=0x4206 \
-            -spice port=5930,disable-ticketing=on \
-            -device virtio-vga \
-            -device ich9-intel-hda -device hda-duplex \
-            -netdev user,id=net0 \
-            -device virtio-net-pci,netdev=net0,romfile= \
-            -pidfile $WINVM_DIR/pidfile \
-            -daemonize
+            -device usb-host,vendorid=0x0424,productid=0x4206
     end
 
     function __winvm_stop --description 'Stop the VM gracefully'
