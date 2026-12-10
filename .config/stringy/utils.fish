@@ -1,9 +1,11 @@
 
 function complete_in_dir
-    set prevdir $PWD
-    cd $argv[1]
+    if test (count $argv) -eq 0; or not test -d $argv[1]
+        return 1
+    end
+    pushd $argv[1] >/dev/null 2>&1; or return 1
     __fish_complete_directories
-    cd $prevdir
+    popd >/dev/null 2>&1
 end
 
 if command -q wl-copy
