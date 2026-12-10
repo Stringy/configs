@@ -33,7 +33,7 @@ function __cached --description "Read from a TTL-based file cache, or run a comm
         end
     end
 
-    set -l result (eval $cmd 2>/dev/null)
+    set -l result ($cmd 2>/dev/null)
     if test $status -eq 0
         mkdir -p (dirname $cache)
         printf '%s\n' $result > $cache
@@ -62,13 +62,13 @@ end
 
 function __jira_completions --description "Cached Jira ticket completions (refreshes every 10 minutes)"
     set -l result (__cached ~/.cache/jira-ticket-completions 600 \
-        "jira issue list -a(jira me) -sNew -s'In Progress' -sReview --plain --no-headers --columns key,summary")
+        jira issue list -a(jira me) -sNew -s'In Progress' -sReview --plain --no-headers --columns key,summary)
     test -n "$result"; and printf '%s\n' $result
 end
 
 function __jira_fetch --description "Fetch Jira ticket JSON with daily cache"
     __cached ~/.cache/jira-tickets/(string lower -- $argv[1]).json 86400 \
-        "jira issue view $argv[1] --raw"
+        jira issue view $argv[1] --raw
 end
 
 # Jira completions for commands defined in the baseline config
