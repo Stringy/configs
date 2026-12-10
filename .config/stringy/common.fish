@@ -25,8 +25,10 @@ if at_work
     end
 end
 
-for cfg in $HOME/.config/stringy/tools/*.fish
-    source $cfg
+if test -d $HOME/.config/stringy/tools
+    for cfg in $HOME/.config/stringy/tools/*.fish
+        source $cfg
+    end
 end
 
 source $HOME/.config/stringy/fish/plugins.fish
