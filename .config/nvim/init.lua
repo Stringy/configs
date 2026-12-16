@@ -1,3 +1,6 @@
+vim.g.mapleader = '\\'
+vim.g.maplocalleader = '\\'
+
 local fn = vim.fn
 local lazy_path = fn.stdpath('data') .. '/lazy/lazy.nvim'
 

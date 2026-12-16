@@ -11,8 +11,11 @@ function bw --description "Bitwarden CLI; prompts to unlock on first use in a lo
                 return
         end
     end
-    if test -z "$BW_SESSION"; and status is-interactive
-        bwunlock; or return 1
+    if status is-interactive
+        set -l bw_st (command bw status --nointeraction 2>/dev/null | jq -r '.status // empty' 2>/dev/null)
+        if test "$bw_st" != unlocked
+            bwunlock; or return 1
+        end
     end
     command bw $argv
 end

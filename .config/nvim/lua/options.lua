@@ -52,17 +52,3 @@ vim.api.nvim_create_autocmd('FileType', {
     pattern = { 'javascript' },
     command = 'setlocal cc=0 shiftwidth=2 tabstop=2'
 })
-
-vim.api.nvim_create_autocmd('FileType', {
-    pattern = 'markdown',
-    callback = function()
-        -- Enable pencil soft wrap
-        vim.cmd('call pencil#init()')
-        
-        -- Delay zen/twilight to ensure plugins are loaded
-        vim.defer_fn(function()
-            vim.cmd('ZenMode')
-            vim.cmd('Twilight')
-        end, 100)
-    end
-})

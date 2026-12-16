@@ -14,9 +14,13 @@ alias ocode=opencode
 
 function opencode --description "opencode, routed through Headroom for token savings"
     if at_work
-        set -lx ENMAAS_KEY (bwsecret 973ed291-0ac6-41f9-a034-b50500b554d1)
+        # Respect a pre-set key (e.g. injected by the nvim wrapper) so a
+        # session hand-off doesn't fetch — or re-prompt for — the key again.
         if test -z "$ENMAAS_KEY"
-            return 1
+            set -lx ENMAAS_KEY (bwsecret 973ed291-0ac6-41f9-a034-b50500b554d1)
+            if test -z "$ENMAAS_KEY"
+                return 1
+            end
         end
         # Launch inside this block: set -l is block-scoped, and ENMAAS_KEY must not outlive it
         env -u BW_SESSION opencode $argv

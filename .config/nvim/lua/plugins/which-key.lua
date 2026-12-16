@@ -51,10 +51,6 @@ return {
             { "<leader>ghtc", "<cmd>GHCreateThread<cr>",       desc = "Create" },
             { "<leader>ghtn", "<cmd>GHNextThread<cr>",         desc = "Next" },
             { "<leader>ghtt", "<cmd>GHToggleThread<cr>",       desc = "Toggle" },
-
-            { "<leader>a",    group = "AI" },
-            { "<leader>ai",   "<cmd>CodeCompanionActions<cr>", desc = "Actions" },
-            { "<leader>ac",   "<cmd>CodeCompanionChat<cr>",    desc = "Chat" },
         })
     end
 }

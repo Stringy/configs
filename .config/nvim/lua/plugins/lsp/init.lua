@@ -2,17 +2,6 @@ local common = require('plugins.common.lsp')
 
 return {
     {
-        "williamboman/mason.nvim",
-        lazy = false
-    },
-
-    {
-        "williamboman/mason-lspconfig.nvim",
-        lazy = false,
-        dependencies = { 'williamboman/mason.nvim' }
-    },
-
-    {
         'neovim/nvim-lspconfig',
         dependencies = {
             'hrsh7th/cmp-nvim-lsp',
@@ -118,15 +107,6 @@ return {
                     -- formatters
                     -- null_ls.builtins.formatting.autopep8,
                     null_ls.builtins.formatting.shfmt,
-
-                    -- prose
-                    null_ls.builtins.hover.dictionary,
-                    null_ls.builtins.code_actions.proselint,
-                    -- null_ls.builtins.diagnostics.vale.with({
-                    --     filetypes = {
-                    --         'markdown', 'vimwiki', 'tex', 'asciidoc'
-                    --     }
-                    -- }),
                 }
             }
         end

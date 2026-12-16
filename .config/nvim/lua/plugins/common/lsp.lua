@@ -22,7 +22,7 @@ M.on_attach = function(client, bufnr)
     vim.bo[bufnr].omnifunc = 'v:lua.vim.lsp.omnifunc'
 
     -- Enable inlay hints if supported
-    if client.supports_method("textDocument/inlayHint") then
+    if client:supports_method("textDocument/inlayHint", { bufnr = bufnr }) then
         vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
     end
 
@@ -79,8 +79,10 @@ M.common = function()
     end
     vim.lsp.enable(lsps)
 
-    vim.lsp.config('lua_lsp', {
+    vim.lsp.config('lua_ls', {
         on_attach = M.on_attach,
+        flags = M.lsp_flags,
+        capabilities = M.capabilities(),
         settings = {
             Lua = {
                 runtime = {
@@ -123,7 +125,7 @@ M.common = function()
         root_markers = { 'Makefile', '.fstar-root', '.git' },
     })
 
-    vim.lsp.enable({ 'gopls', 'lua_lsp', 'fstar' })
+    vim.lsp.enable({ 'lua_ls', 'fstar' })
 end
 
 return M

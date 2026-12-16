@@ -4,14 +4,13 @@ nest.applyKeymaps {
     {
         mode = 't',
         {
-            { '<ESC>', '<C-\\><C-n>' }
+            { '<C-q>', '<C-\\><C-n>' }
         }
     },
     {
         '<leader>', {
         { 'd',  ':NvimTreeToggle<CR>' },
         { 'dd', ':put =strftime(\'%c\')<CR>' },
-        { 'z',  ':ZenMode<CR>' },
         { 'ff', ':Telescope find_files<CR>' },
         { 'fg', ':Telescope live_grep<CR>' },
         { 'fb', ':Telescope buffers<CR>' },
@@ -32,11 +31,6 @@ nest.applyKeymaps {
 
         { 'nn', require('stringy.trimmers').newlines },
         { 't',  require('stringy.misc').toggle_theme },
-        { 'tw', ':Twilight<CR>' },
-        { 'w',  ':Wordy<CR>' },
-
-        { 'ai', ':CodeCompanionActions<CR>' },
-        { 'ac', ':CodeCompanionChat<CR>' },
     }
     }
 }
