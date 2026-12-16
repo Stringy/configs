@@ -13,6 +13,7 @@ Use TaskWarrior as the durable record for a single repository feature. Plan work
 - A branch name may be read as local metadata only. Treat ticket-looking text in it as opaque; do not validate, fetch, or enrich it.
 - Work in the current repository and feature branch. Within the task lifecycle, the controller may create task worktrees and branches cut from the feature branch and merge them back into it; workers commit only inside their own task worktree. Do not push, open pull requests, rebase, or rewrite the feature branch history unless the user explicitly asks.
 - The controller owns TaskWarrior mutations. Workers must report their outcomes rather than changing task state, with one exception: a worker appends a single completion annotation to its own task (see Worker Report). Status transitions, dependencies, and dispatch annotations remain controller-owned.
+- The final review is advisory only. Never auto-create follow-up tasks from review findings — surface the report and await explicit user approval.
 
 ## Project Selection
 
@@ -87,6 +88,7 @@ Workers may modify only the files in their task brief and must not alter depende
 5. Reconcile each worker result as it arrives, in completion order, following the reconciliation procedure. After each successful merge, re-run the eligibility query and dispatch any newly-unblocked task immediately, up to the concurrency limit from the parallelism preflight: the pipeline refills rather than draining.
 6. If a task cannot proceed without external input, stop it and annotate the blocker; create a dependent unblocking task when that is actionable.
 7. Run the final integration task only after every implementation task is complete.
+8. When the integration task and every implementation task are complete, run the Final Review procedure before syncing and reporting.
 
 Never dispatch a worker for a completed, started, blocked, or dependency-blocked task.
 
@@ -101,6 +103,42 @@ For each finished worker, from the main checkout on the feature branch:
 5. On success, mark the task complete, annotate the completed validation, remove the worktree with `git worktree remove <path>`, and delete the merged branch with `git branch -d <name>`.
 
 When a task stops without merging, keep its branch for salvage and remove the worktree only after committing or discarding its uncommitted state; `git worktree remove --force` discards it.
+
+## Final Review
+
+After every implementation task and the final integration task have merged — and before `task rc.context= sync` — run a full, advisory review over the coalesced feature diff. This is the only holistic pass; workers validate only their slice.
+
+1. **Resolve the merge base** on the feature branch from the main checkout:
+   ```bash
+   git merge-base origin/main HEAD 2>/dev/null || git merge-base origin/master HEAD 2>/dev/null || git merge-base HEAD~1 HEAD
+   git diff --stat <base>..HEAD   # confirm scope is non-empty
+   ```
+   Fall back through `origin/main`, `origin/master`, then `HEAD~1` so the review works in personal forks and work repositories alike.
+
+2. **Dispatch the reviewer** — spawn one `task-flow-reviewer` subagent (`~/.config/opencode/agents/task-flow-reviewer.md`; model `Muse Spark Open 816B` per opencode config). Run it in the main checkout, not a worktree — the review is read-only and needs the merged tip. Include in the brief:
+   - `feature_tag` (`feature-<8-char>`), `feature_branch`, `project`, `feature_uuid`
+   - resolved `base`, `review_path` (`.opencode/reviews/<feature_tag>.md`)
+   - the feature and child task exports are available via `task rc.context= project:<project> +feature-<short-uuid> export` if the reviewer needs acceptance criteria
+
+3. **Collect the report** — the reviewer writes the durable artefact to `review_path` and returns:
+   ```
+   REVIEW_FILE: .opencode/reviews/<feature_tag>.md
+   BASE: <base>
+   FINDINGS: must-fix=X should-fix=Y nit=Z
+   - [must-fix] path/to/file.go:L42-45 — one-line issue
+   ...
+   ```
+   If the file was not written (crash or write failure), treat the inline findings as the durable summary and write them to the feature annotation anyway.
+
+4. **Record durably** — from the controller, annotate the feature task:
+   ```bash
+   task rc.context= <feature-uuid> annotate "[review] must-fix:X should-fix:Y nit:Z | file: .opencode/reviews/<feature_tag>.md | base: <base>"
+   ```
+   If the feature has no UUID (legacy board), log the warning and keep the file as the record. Do not create follow-up tasks — surface the counts and file path and await explicit user approval for any fixes.
+
+5. **Include in the final report** — the controller's closing summary must now list completed tasks, validation performed, unresolved blockers, **and** the review summary (`must-fix/should-fix/nit` counts plus `review_path`). Present the review file's findings verbatim after the task summary so the user can decide on follow-ups.
+
+Resume handling: if the reviewer file already exists at `review_path` and the feature task already carries a `[review]` annotation, treat the review as complete on resume — do not re-dispatch. If the file exists without an annotation, re-annotate from the file. If neither exists and all tasks are complete, dispatch the reviewer now.
 
 ## Resume
 
@@ -129,4 +167,4 @@ Every worker report must include:
 - any conflict or unplanned work discovered;
 - whether the completion annotation succeeded.
 
-When no tasks remain, run `task rc.context= sync` once to settle the board to the git remote, then report the TaskWarrior feature UUID, completed tasks, validation performed, and unresolved blockers.
+When no tasks remain, run `task rc.context= sync` once to settle the board to the git remote, then report the TaskWarrior feature UUID, completed tasks, validation performed, unresolved blockers, and the review summary (counts plus review file path and findings).
