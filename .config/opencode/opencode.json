@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "pair-programmer",
+  "default_agent": "advisor",
   "model": "openai/gpt-6-luna",
   "instructions": [
     "/home/ghutton/.config/opencode/RTK.md"
@@ -128,7 +128,8 @@
       "~/secrets/**": "deny",
       "~/code/go/src/github.com/stackrox/**": "allow",
       "~/code/go/src/github.com/stringy/**": "allow",
-      "/tmp/**": "allow"
+      "/tmp/**": "allow",
+      "~/.cache/opencode/scratch/**": "allow"
     },
     "serena_get_current_config": "allow",
     "serena_get_symbols_overview": "allow",
