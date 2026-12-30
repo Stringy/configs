@@ -25,7 +25,15 @@ function opencode --description "opencode, routed through Headroom for token sav
         # Launch inside this block: set -l is block-scoped, and ENMAAS_KEY must not outlive it
         env -u BW_SESSION opencode $argv
     else
-        env -u BW_SESSION -u ENMAAS_KEY opencode $argv
+        # base key
+        # set -lx NEBIUS_KEY (bwsecret 355c098a-bbf8-4003-8353-b53000080128)
+        # GLM key
+        set -lx NEBIUS_KEY (bwsecret f202f8f3-5daa-424b-98f1-b5300011b5f9)
+        if test -z "$NEBIUS_KEY"
+            return 1
+        end
+        # Launch inside this block: set -l is block-scoped, and NEBIUS_KEY must not outlive it
+        env -u BW_SESSION opencode $argv
     end
 end
 

@@ -1,5 +1,13 @@
 # --- Bitwarden CLI ---
 
+function _run_bw
+    if not command -q bw
+        echo "bitwarden CLI is not installed" >&2
+        return 1
+    end
+    command bw $argv
+end
+
 function bw --description "Bitwarden CLI; prompts to unlock on first use in a locked shell"
     if test (count $argv) -eq 1
         switch $argv[1]
@@ -9,6 +17,9 @@ function bw --description "Bitwarden CLI; prompts to unlock on first use in a lo
             case lock
                 bwlock
                 return
+            case login
+                _run_bw login
+                return
         end
     end
     if status is-interactive
@@ -17,15 +28,11 @@ function bw --description "Bitwarden CLI; prompts to unlock on first use in a lo
             bwunlock; or return 1
         end
     end
-    command bw $argv
+    _run_bw $argv
 end
 
 function bwunlock --description "Unlock Bitwarden and set BW_SESSION for this shell"
-    if not command -q bw
-        echo "bitwarden CLI is not installed" >&2
-        return 1
-    end
-    set -l key (command bw unlock --raw)
+    set -l key (_run_bw unlock --raw)
     if test $status -ne 0; or test -z "$key"
         echo "Unlock failed; BW_SESSION not changed" >&2
         return 1
@@ -36,7 +43,7 @@ function bwunlock --description "Unlock Bitwarden and set BW_SESSION for this sh
 end
 
 function bwlock --description "Lock Bitwarden and clear this shell's session key"
-    command bw lock
+    _run_bw lock
     and set -e BW_SESSION
 end
 
@@ -72,7 +79,7 @@ function bwsecret --description "Print a secret from Bitwarden; prompts to unloc
     if test -z "$value"; and test -n "$BW_SESSION"
         # The item or its field may be missing from the local cache, which bw
         # refreshes only on explicit sync; retry once after syncing
-        command bw sync --nointeraction >/dev/null 2>&1
+        _run_bw sync --nointeraction >/dev/null 2>&1
         set item (__bw_item "$name" $scope)
         test -n "$item"; and set value (printf '%s\n' $item | __bw_field "$field")
     end
